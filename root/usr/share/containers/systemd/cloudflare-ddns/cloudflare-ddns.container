@@ -1,0 +1,32 @@
+[Unit]
+Description=Cloudflare DNS record for the public IPv4 address
+After=download-secrets.service network-online.target
+Requires=download-secrets.service
+Wants=network-online.target
+# A failed unit at boot triggers a greenboot rollback, so keep restarting
+# rather than parking the unit as failed.
+StartLimitIntervalSec=0
+
+[Container]
+Image=docker.io/favonia/cloudflare-ddns:1.18.0
+GlobalArgs=--storage-opt=additionalimagestore=/usr/lib/bootc/storage
+# Image is logically bound, so bootc keeps it in the additional store above
+Pull=never
+ContainerName=cloudflare-ddns
+Environment=TZ=Pacific/Auckland
+# The NAS has no global IPv6 address, and the WAN IPv4 is behind CGNAT, so
+# this record publishes the shared egress address and is not reachable inbound.
+Environment=IP6_PROVIDER=none
+Environment=PROXIED=false
+EnvironmentFile=/run/cloudflare-ddns/env
+User=1000:1000
+ReadOnly=true
+DropCapability=all
+NoNewPrivileges=true
+
+[Service]
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

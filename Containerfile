@@ -8,7 +8,7 @@ FROM --platform=linux/amd64/v2 quay.io/almalinuxorg/almalinux-bootc:10.3 AS base
 FROM base AS zfs-builder
 
 # renovate: datasource=github-releases depName=openzfs/zfs extractVersion=^zfs-(?<version>.*)$
-ARG ZFS_VERSION=2.4.4
+ARG ZFS_VERSION=2.4.5
 
 RUN dnf install -y --enablerepo=crb \
         "kernel-devel-$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}')" \

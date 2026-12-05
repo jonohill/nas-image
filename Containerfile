@@ -1,8 +1,9 @@
-# The i5-3570K (Ivy Bridge) has no AVX2, so it needs AlmaLinux's x86_64_v2
-# build. The :10 index carries it as the linux/amd64/v2 platform.
-FROM --platform=linux/amd64/v2 quay.io/almalinuxorg/almalinux-bootc:10.3 AS base
+# The i5-3570K (Ivy Bridge) has no AVX2, so it needs the x86_64_v2 build,
+# which the base's manifest list carries as linux/amd64/v2.
+FROM --platform=linux/amd64/v2 ghcr.io/jonohill/bootc-base-image:1 AS base
 
-# OpenZFS is built from source against this image's kernel. The prebuilt
+# OpenZFS is built from source against this image's kernel, so zfs-builder
+# must start from the same base as the final image. The prebuilt
 # kmod-zfs packages target stock EL10, whose toolchain emits x86-64-v3
 # instructions, and DKMS cannot run on a bootc host with a read-only /usr.
 FROM base AS zfs-builder
@@ -10,7 +11,7 @@ FROM base AS zfs-builder
 # renovate: datasource=github-releases depName=openzfs/zfs extractVersion=^zfs-(?<version>.*)$
 ARG ZFS_VERSION=2.4.5
 
-RUN dnf install -y --enablerepo=crb \
+RUN dnf install -y \
         "kernel-devel-$(rpm -q kernel-core --qf '%{VERSION}-%{RELEASE}')" \
         autoconf automake gcc libtool make rpm-build \
         kernel-rpm-macros systemd-rpm-macros \
@@ -33,34 +34,14 @@ FROM base
 
 COPY root/ /
 
-# epel-release on the v2 build points at AlmaLinux's own x86_64_v2 EPEL rebuild.
-RUN dnf install -y epel-release && \
-    dnf config-manager --set-enabled crb && \
-    dnf install -y \
-        btop \
-        htop \
-        git \
-        jq \
+# The base enables EPEL. On the v2 build it is AlmaLinux's own x86_64_v2 EPEL
+# rebuild.
+RUN dnf install -y \
         podman-compose \
         smartmontools \
-        tar \
     && dnf clean all
 
-RUN useradd --create-home --groups wheel jono && \
-    chmod 0440 /etc/sudoers.d/jono && \
-    chmod 0644 /etc/ssh/authorized_keys.d/jono && \
-    systemctl enable randomize-passwords.service
-
-RUN systemctl enable show-host-key.service
-
-COPY vendor/bootc-secrets/install /tmp/bootc-secrets-install
-RUN /tmp/bootc-secrets-install/install.sh && rm -rf /tmp/bootc-secrets-install
-
-RUN mkdir -p /etc/bootc-secrets && \
-    printf 'SECRETS_BASE_URL=https://secrets.jonohill.nz\n' > /etc/bootc-secrets/config.env
-
-RUN dnf install -y tailscale && dnf clean all && \
-    systemctl enable tailscaled.service tailscale-up.service
+RUN chmod 0644 /etc/ssh/authorized_keys.d/jono
 
 RUN dnf install -y gcc gcc-c++ make && dnf clean all && \
     chmod 0755 /usr/local/sbin/install-homebrew.sh && \
@@ -125,31 +106,10 @@ RUN chmod 0755 /usr/local/sbin/host-metrics && \
     /usr/local/sbin/host-metrics --help > /dev/null && \
     systemctl enable host-metrics.timer host-metrics-slow.timer
 
-# Logically bound images: quadlet images are pulled with the host image.
-RUN mkdir -p /usr/lib/bootc/bound-images.d && \
-    find /usr/share/containers/systemd \
-        \( -name '*.container' -o -name '*.image' \) \
-        -exec ln -sf -t /usr/lib/bootc/bound-images.d {} +
-
-# daily updates, reboot if needed (schedule in the timer drop-in)
-RUN systemctl enable bootc-fetch-apply-updates.timer
-
 # Off-peak power window, see docs/offpeak.md.
 RUN systemctl enable offpeak-start.timer offpeak-stop.timer
 
 RUN systemctl enable dev-almalinux-swap.swap
-
-# Cockpit web console on :9090, see docs/cockpit.md. Weak deps are off to keep
-# out cockpit-packagekit, which cannot update a bootc host.
-RUN dnf install -y --setopt=install_weak_deps=False \
-        cockpit \
-        cockpit-files \
-        cockpit-ostree \
-        cockpit-podman \
-        cockpit-storaged \
-        sscg \
-    && dnf clean all && \
-    systemctl enable cockpit.socket
 
 # Router syslog into the journal, see docs/syslog.md. The image's
 # /etc/rsyslog.conf predates the package, so rpm leaves it and writes .rpmnew.
@@ -157,16 +117,10 @@ RUN dnf install -y rsyslog && dnf clean all && \
     rm /etc/rsyslog.conf.rpmnew && \
     systemctl enable rsyslog.service
 
-# Router, host and backup metrics, see docs/metrics.md. Grafana starts on the
-# first connection to :3000. The proxy runs from a bin_t copy because the
-# shipped binary's SELinux domain can't bind or connect to 3000-3001
-# (ntop_port_t).
-RUN install -m 0755 /usr/lib/systemd/systemd-socket-proxyd /usr/local/sbin/grafana-socket-proxyd && \
-    systemctl enable grafana-proxy.socket
+RUN chmod 0755 /etc/greenboot/check/required.d/*.sh
 
-RUN dnf install -y greenboot && dnf clean all && \
-    chmod 0755 /etc/greenboot/check/required.d/*.sh && \
-    systemctl enable greenboot-healthcheck.service
+# Logically bound images: quadlet images are pulled with the host image.
+RUN bind-quadlet-images
 
 ARG IMAGE_REVISION=unknown
 ARG IMAGE_BUILD=dev

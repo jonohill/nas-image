@@ -7,7 +7,7 @@ Wants=network-online.target
 StartLimitIntervalSec=0
 
 [Container]
-Image=quay.io/prometheus/blackbox-exporter:v0.29.1
+Image=quay.io/prometheus/blackbox-exporter:v0.30.0
 GlobalArgs=--storage-opt=additionalimagestore=/usr/lib/bootc/storage
 # Image is logically bound, so bootc keeps it in the additional store above
 Pull=never

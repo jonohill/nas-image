@@ -1,6 +1,6 @@
 # The i5-3570K (Ivy Bridge) has no AVX2, so it needs the x86_64_v2 build,
 # which the base's manifest list carries as linux/amd64/v2.
-FROM --platform=linux/amd64/v2 ghcr.io/jonohill/bootc-base-image:1 AS base
+FROM --platform=linux/amd64/v2 ghcr.io/jonohill/bootc-base-image:5 AS base
 
 # OpenZFS is built from source against this image's kernel, so zfs-builder
 # must start from the same base as the final image. The prebuilt

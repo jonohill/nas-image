@@ -6,6 +6,6 @@ secrets/
 .env*
 *.age
 docs/
-host.pub
+host.*
 CLAUDE.md
 __pycache__/

@@ -58,11 +58,14 @@ RUN dnf install -y tuned powertop && dnf clean all && \
 # ZFS, see docs/zfs.md. Root is not on ZFS, so zfs-dracut is left out and the
 # shipped initramfs stays as is. sysstat is a hard dependency of the zfs
 # package; its 10-minute collector timer is disabled to keep the box idle.
+# The stock import and mount units run before sshd with no timeout, so a hung
+# disk would block remote access. zfs-tank and zfs-ssd import their own pools.
 COPY --from=zfs-builder /rpms /tmp/zfs-rpms
 RUN dnf install -y /tmp/zfs-rpms/*.rpm && dnf clean all && rm -rf /tmp/zfs-rpms && \
     depmod -a "$(ls /usr/lib/modules)" && \
-    systemctl enable zfs-hostid.service zfs-import-scan.service zfs-import.target \
-        zfs-mount.service zfs-zed.service zfs.target zfs-tank.service zfs-ssd.service && \
+    systemctl enable zfs-hostid.service zfs-import.target zfs-zed.service zfs.target \
+        zfs-tank.service zfs-ssd.service && \
+    systemctl mask zfs-import-scan.service zfs-import-cache.service zfs-mount.service && \
     systemctl add-wants offpeak.target zfs-scrub@tank.service zfs-scrub@ssd.service && \
     systemctl disable sysstat.service sysstat-collect.timer sysstat-rotate.timer \
         sysstat-summary.timer
@@ -118,6 +121,15 @@ RUN dnf install -y rsyslog && dnf clean all && \
     systemctl enable rsyslog.service
 
 RUN chmod 0755 /etc/greenboot/check/required.d/*.sh
+
+# These units depend on the data disks. A rollback cannot fix a failed disk, so
+# the check must not wait for them or count their failures. The grep fails the
+# build if the base check no longer has both lines.
+RUN check=/etc/greenboot/check/required.d/00-system-running.sh && \
+    units='(host-metrics(-slow)?|rustic-[a-z-]+|smartd|zfs-tank)\\.service' && \
+    sed -i -e "s/^IGNORE='/&^$units\$|/" \
+        -e "s#[$]2 != \"greenboot-healthcheck.service\"#& \&\& \$2 !~ /^$units\$/#" "$check" && \
+    [ "$(grep -cF '|smartd|zfs-tank)' "$check")" = 2 ]
 
 # Logically bound images: quadlet images are pulled with the host image.
 RUN bind-quadlet-images

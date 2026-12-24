@@ -1,0 +1,5 @@
+# dracut looks for the root LV only once udev has finished with every disk, so
+# a USB disk that hangs on reads blocks the boot. The initramfs needs only the
+# SATA SSD. /etc/modprobe.d/initramfsblacklist.conf lifts this after the
+# initramfs.
+kargs = ["rd.driver.blacklist=uas,usb_storage"]

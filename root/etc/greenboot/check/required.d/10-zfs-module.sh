@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # A module that does not load means the kmod and kernel disagree; roll back.
+# No zpool commands: they block while an import is stuck on a hung disk.
 set -euo pipefail
 
 modprobe zfs
-zpool list > /dev/null
 echo "ZFS module loaded."

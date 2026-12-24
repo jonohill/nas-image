@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Usage: zfs-import-wait <pool>
+# USB disks attach late, so wait up to 90 s for the pool to be complete, then
+# import it with whatever disks are there.
+pool=$1
+
+zpool list "$pool" > /dev/null 2>&1 && exit 0
+
+deadline=$((SECONDS + 90))
+until zpool import | awk -v pool="$pool" '
+        $1 == "pool:" { current = $2 }
+        $1 == "state:" && current == pool { state = $2 }
+        END { exit state != "ONLINE" }'; do
+    (( SECONDS >= deadline )) && break
+    sleep 3
+done
+exec zpool import -N "$pool"

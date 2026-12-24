@@ -1,0 +1,4 @@
+# LVM reads only the boot SSD. lvm2-monitor.service runs before sshd with no
+# start timeout, so scanning a hung data disk would block the boot.
+VERSION=1.1.1
+IDTYPE=sys_wwid IDNAME=naa.500a07510d34b117 DEVNAME=/dev/sdb3 PVID=RU5n8VfmCtSWEyhfW6laHOMYLVUbQ8iH PART=3

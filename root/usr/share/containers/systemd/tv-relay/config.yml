@@ -1,8 +1,9 @@
 credentials-file: /etc/cloudflared/credentials.json
 ingress:
-  # Stream URLs carry an unguessable session token and must play on devices
-  # without an Access session, such as a Chromecast.
-  - path: ^/stream/
+  # Stream URLs carry an unguessable session token and short URLs a code that
+  # expires. Both must work on devices without an Access session, such as a
+  # Chromecast or a TV.
+  - path: ^/(stream|s)/
     service: http://localhost:8000
   - service: http://localhost:8000
     originRequest:

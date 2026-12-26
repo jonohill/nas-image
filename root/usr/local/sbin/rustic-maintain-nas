@@ -15,7 +15,7 @@ snap="tank/backup@pre-prune-$(date +%F)"
         "$zfs" destroy "$snap"
     done
 
-"$rustic" -P nas forget --prune --keep-delete 7d
+"$rustic" -P nas forget --prune --keep-marked 7d
 
 week=$(date +%V)
 "$rustic" -P nas check --read-data --read-data-subset "$(( 10#$week % 4 + 1 ))/4"

@@ -95,13 +95,23 @@ RUN cd /tmp && \
     dnf install -y "https://github.com/rclone/rclone/releases/download/v${RCLONE_RELEASE}/rclone-v${RCLONE_RELEASE}-linux-amd64.rpm" && \
     dnf clean all
 
+# rustic-maintain-jotta is not scheduled: in rustic 0.12.0 an interrupted prune
+# can hide intact packs (rustic_core issue 697), and this one can still be
+# running at the nightly reboot. Add it to offpeak.target from 0.12.1.
 RUN chmod 0755 /usr/local/sbin/rustic-zfs-snap /usr/local/sbin/rustic-job \
         /usr/local/sbin/rustic-due /usr/local/sbin/rustic-idle \
         /usr/local/sbin/rustic-maintain-nas /usr/local/sbin/rustic-maintain-jotta \
         /usr/local/sbin/rustic-inventory && \
     systemctl enable rustic-serve.service rustic-ssd-data.timer rustic-copy.timer \
         rustic-jotta.timer rustic-inventory.timer && \
-    systemctl add-wants offpeak.target rustic-maintain-nas.service rustic-maintain-jotta.service
+    systemctl add-wants offpeak.target rustic-maintain-nas.service
+
+# Fails the build if a rustic update drops an option these scripts use. rustic
+# rejects unknown options even with --help.
+RUN rustic=/usr/local/bin/rustic week=1 month=1 && \
+    grep -h '^"[$]rustic"' /usr/local/sbin/rustic-maintain-* | while read -r cmd; do \
+        eval "$cmd --help" > /dev/null || exit 1; \
+    done
 
 # ZFS, SMART, failed unit and bootc metrics for the Server dashboard. The
 # --help run fails the build if the image's python3 cannot load the script.

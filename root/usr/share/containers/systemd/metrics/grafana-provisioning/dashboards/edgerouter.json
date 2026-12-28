@@ -32,8 +32,8 @@
         "multi": false,
         "includeAll": false,
         "current": {
-          "text": "eth0.10",
-          "value": "eth0.10"
+          "text": "eth0",
+          "value": "eth0"
         },
         "options": []
       },
@@ -625,6 +625,7 @@
     {
       "type": "timeseries",
       "title": "Receive by interface",
+      "description": "Hardware offload hides most routed traffic from eth0.10, br-lan and the LAN ports. eth0 counts all internet traffic and dsa counts all traffic between the router and the LAN ports.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"
@@ -678,6 +679,7 @@
     {
       "type": "timeseries",
       "title": "Transmit by interface",
+      "description": "Hardware offload hides most routed traffic from eth0.10, br-lan and the LAN ports. eth0 counts all internet traffic and dsa counts all traffic between the router and the LAN ports.",
       "datasource": {
         "type": "prometheus",
         "uid": "victoria-metrics"

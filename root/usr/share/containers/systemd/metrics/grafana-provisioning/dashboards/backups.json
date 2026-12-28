@@ -32,8 +32,8 @@
         "multi": false,
         "includeAll": false,
         "current": {
-          "text": "eth0.10",
-          "value": "eth0.10"
+          "text": "eth0",
+          "value": "eth0"
         },
         "options": []
       }
